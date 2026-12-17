@@ -388,7 +388,7 @@ if file is not None:
 
         st.markdown("### Classification Result")
 
-        st.markdown(f"""
+        st.html(f"""
         <div class="result-card">
 
             <div class="result-label">
@@ -404,7 +404,7 @@ if file is not None:
             </p>
 
         </div>
-        """, unsafe_allow_html=True)
+        """)
 
         if result["low_confidence"]:
 
@@ -478,7 +478,7 @@ else:
 # FOOTER
 # --------------------------------------------------
 
-st.markdown("""
+st.html("""
 <div class="footer">
 
     <p><b>PulmoAI — Lung CT Research Prototype</b></p>
@@ -489,4 +489,4 @@ st.markdown("""
     </p>
 
 </div>
-""", unsafe_allow_html=True)
+""")
