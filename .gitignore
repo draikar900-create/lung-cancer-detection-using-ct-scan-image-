@@ -5,6 +5,8 @@ data/
 __pycache__/
 .pytest_cache/
 *.pyc
+.env
+var/
 
 # Dataset (large, downloaded separately)
 The IQ-OTHNCCD lung cancer dataset/

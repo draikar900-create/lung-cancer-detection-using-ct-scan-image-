@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulmoAI · Lung CT Research Workspace</title>
+  <meta name="description" content="Local research workspace for three-class lung CT slice classification. Not a medical device.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="login-screen" class="login-screen" hidden>
+    <section class="login-hero" aria-label="About PulmoAI">
+      <div class="brand brand-light">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span class="brand-name">PulmoAI</span>
+      </div>
+      <h1>Lung CT research workspace</h1>
+      <p>Review a chest CT slice with a trained three-class classifier. See the predicted class, the probability for each class, and a Grad-CAM heatmap that shows which regions influenced the model.</p>
+      <ul class="login-points">
+        <li>Local first. Images stay on this server.</li>
+        <li>Pseudonymous patient references only.</li>
+        <li>Audit trail for every action.</li>
+      </ul>
+      <p class="login-disclaimer">Research and education use only. Not a medical device. Not for diagnosis or treatment decisions.</p>
+    </section>
+    <section class="login-panel">
+      <form id="login-form" class="login-card">
+        <h2>Sign in</h2>
+        <p class="muted">Use your local workspace account.</p>
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" type="text" autocomplete="username" required minlength="2" maxlength="64">
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+        </div>
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+        <button id="login-submit" class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span class="brand-name">PulmoAI</span>
+      </div>
+      <div class="topbar-right">
+        <span class="research-tag">Research use only</span>
+        <span id="user-chip" class="user-chip"></span>
+        <button id="logout-btn" class="btn btn-ghost" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" aria-label="Main navigation">
+      <nav class="nav">
+        <a class="nav-link" href="#/overview" data-route-link="overview">Overview</a>
+        <a class="nav-link" href="#/new" data-route-link="new">New analysis</a>
+        <a class="nav-link" href="#/records" data-route-link="records">Records</a>
+        <a class="nav-link" href="#/performance" data-route-link="performance">Model performance</a>
+        <a class="nav-link" href="#/audit" data-route-link="audit">Audit trail</a>
+      </nav>
+      <p class="sidebar-foot">Research prototype. Not a medical device. Not for diagnosis.</p>
+    </aside>
+
+    <main id="view" class="view" tabindex="-1"></main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <a href="#/overview" data-route-link="overview">Overview</a>
+      <a href="#/new" data-route-link="new">New</a>
+      <a href="#/records" data-route-link="records">Records</a>
+      <a href="#/performance" data-route-link="performance">Models</a>
+      <a href="#/audit" data-route-link="audit">Audit</a>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
