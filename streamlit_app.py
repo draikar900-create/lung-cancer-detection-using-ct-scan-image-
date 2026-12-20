@@ -10,6 +10,7 @@ GitHub release once, then starts the app in app/app.py.
 import runpy
 import shutil
 import urllib.request
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -23,20 +24,33 @@ MODEL_MIN_BYTES = 100_000_000
 # Do not call any Streamlit command here: app/app.py must call
 # st.set_page_config() first.
 target = ROOT / "models" / MODEL_NAME
-if not (target.exists() and target.stat().st_size >= MODEL_MIN_BYTES):
+
+
+def _model_ready() -> bool:
+    return target.exists() and target.stat().st_size >= MODEL_MIN_BYTES
+
+
+if not _model_ready():
+    tmp = target.with_name(f"{MODEL_NAME}.{uuid.uuid4().hex}.download")
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_name(target.name + ".download")
         with urllib.request.urlopen(MODEL_URL, timeout=300) as resp, open(tmp, "wb") as out:
             shutil.copyfileobj(resp, out)
-        if tmp.stat().st_size < MODEL_MIN_BYTES:
-            tmp.unlink(missing_ok=True)
-            raise RuntimeError("The model download was incomplete.")
-        tmp.replace(target)
+        if not _model_ready():
+            if tmp.stat().st_size < MODEL_MIN_BYTES:
+                raise RuntimeError("The model download was incomplete.")
+            try:
+                tmp.replace(target)
+            except FileNotFoundError:
+                # Another session finished the same download first. Use its file.
+                if not _model_ready():
+                    raise
     except Exception as exc:
         raise RuntimeError(
             "The trained model could not be downloaded. "
             f"Check your internet connection and reload the page. ({exc})"
         ) from exc
+    finally:
+        tmp.unlink(missing_ok=True)
 
 runpy.run_path(str(ROOT / "app" / "app.py"), run_name="__main__")
