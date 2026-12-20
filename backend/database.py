@@ -140,6 +140,29 @@ class Database:
             )
         return True
 
+    def create_user(self, username: str, password_hash: str, display_name: str, role: str = "clinician") -> str | None:
+        """Create a new account. Returns the new user id, or None if the username exists."""
+        import uuid
+
+        user_id = uuid.uuid4().hex
+        try:
+            with self.connect() as conn:
+                conn.execute(
+                    "INSERT INTO users (id, username, display_name, role, password_hash, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        user_id,
+                        username.strip().lower(),
+                        display_name.strip() or username.strip(),
+                        role if role in {"clinician", "admin"} else "clinician",
+                        password_hash,
+                        utc_now_iso(),
+                    ),
+                )
+        except sqlite3.IntegrityError:
+            return None
+        return user_id
+
     def get_user_by_username(self, username: str) -> dict[str, Any] | None:
         with self.connect() as conn:
             row = conn.execute("SELECT * FROM users WHERE username = ?", (username.lower(),)).fetchone()

@@ -132,6 +132,10 @@ function showLogin() {
   document.getElementById('app-shell').hidden = true;
   document.getElementById('login-screen').hidden = false;
   document.title = 'Sign in · PulmoAI';
+  const signupForm = document.getElementById('signup-form');
+  const loginForm = document.getElementById('login-form');
+  if (signupForm) signupForm.hidden = true;
+  if (loginForm) loginForm.hidden = false;
   const username = document.getElementById('login-username');
   if (username) username.focus();
 }
@@ -990,6 +994,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const loginForm = document.getElementById('login-form');
   const loginError = document.getElementById('login-error');
   const loginSubmit = document.getElementById('login-submit');
+  const signupForm = document.getElementById('signup-form');
+  const signupError = document.getElementById('signup-error');
+  const signupSubmit = document.getElementById('signup-submit');
+
+  const showCard = (form) => {
+    loginForm.hidden = form !== loginForm;
+    signupForm.hidden = form !== signupForm;
+    loginError.hidden = true;
+    signupError.hidden = true;
+    const first = form.querySelector('input');
+    if (first) first.focus();
+  };
+  document.getElementById('show-signup').addEventListener('click', () => showCard(signupForm));
+  document.getElementById('show-login').addEventListener('click', () => showCard(loginForm));
 
   loginForm.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -1017,6 +1035,45 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       loginSubmit.disabled = false;
       loginSubmit.textContent = 'Sign in';
+    }
+  });
+
+  signupForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    signupError.hidden = true;
+    const displayName = document.getElementById('signup-name').value.trim();
+    const username = document.getElementById('signup-username').value.trim();
+    const password = document.getElementById('signup-password').value;
+    if (!displayName || !username || !password) {
+      signupError.textContent = 'Fill in your name, username, and password.';
+      signupError.hidden = false;
+      return;
+    }
+    if (password.length < 10) {
+      signupError.textContent = 'Password must be at least 10 characters.';
+      signupError.hidden = false;
+      return;
+    }
+    signupSubmit.disabled = true;
+    signupSubmit.textContent = 'Creating account…';
+    try {
+      const data = await api('/api/auth/register', {
+        method: 'POST',
+        json: { display_name: displayName, username, password },
+      });
+      state.csrf = data.csrf_token;
+      state.user = data.user;
+      signupForm.reset();
+      showApp();
+      if (!location.hash) history.replaceState(null, '', '#/overview');
+      await route();
+      toast('Account created.');
+    } catch (err) {
+      signupError.textContent = err.message || 'Sign-up failed.';
+      signupError.hidden = false;
+    } finally {
+      signupSubmit.disabled = false;
+      signupSubmit.textContent = 'Create account';
     }
   });
 

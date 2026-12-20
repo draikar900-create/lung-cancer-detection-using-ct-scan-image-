@@ -71,6 +71,8 @@ class Settings:
     retention_days: int
     login_max_attempts: int = 5
     login_window_seconds: int = 300
+    signup_max_attempts: int = 10
+    signup_window_seconds: int = 900
 
     @property
     def is_production(self) -> bool:
@@ -109,4 +111,6 @@ def load_settings(root: Path | None = None) -> Settings:
         retention_days=_env_int("PULMOAI_RETENTION_DAYS", 30, minimum=0),
         login_max_attempts=_env_int("PULMOAI_LOGIN_MAX_ATTEMPTS", 5, minimum=1),
         login_window_seconds=_env_int("PULMOAI_LOGIN_WINDOW_SECONDS", 300, minimum=10),
+        signup_max_attempts=_env_int("PULMOAI_SIGNUP_MAX_ATTEMPTS", 10, minimum=1),
+        signup_window_seconds=_env_int("PULMOAI_SIGNUP_WINDOW_SECONDS", 900, minimum=10),
     )

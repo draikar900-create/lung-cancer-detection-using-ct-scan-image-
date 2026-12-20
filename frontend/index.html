@@ -38,6 +38,27 @@
         </div>
         <p id="login-error" class="form-error" role="alert" hidden></p>
         <button id="login-submit" class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <p class="login-switch">New doctor? <button id="show-signup" class="link-btn" type="button">Create an account</button></p>
+      </form>
+      <form id="signup-form" class="login-card" hidden>
+        <h2>Create account</h2>
+        <p class="muted">Create a clinician account for this research workspace.</p>
+        <div class="field">
+          <label for="signup-name">Display name</label>
+          <input id="signup-name" name="display_name" type="text" autocomplete="name" required minlength="2" maxlength="80">
+        </div>
+        <div class="field">
+          <label for="signup-username">Username</label>
+          <input id="signup-username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" title="3 to 32 letters, numbers, dots, hyphens, or underscores. Start with a letter or number.">
+        </div>
+        <div class="field">
+          <label for="signup-password">Password</label>
+          <input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="256">
+          <p class="muted">Use at least 10 characters.</p>
+        </div>
+        <p id="signup-error" class="form-error" role="alert" hidden></p>
+        <button id="signup-submit" class="btn btn-primary btn-block" type="submit">Create account</button>
+        <p class="login-switch">Already have an account? <button id="show-login" class="link-btn" type="button">Sign in</button></p>
       </form>
     </section>
   </div>

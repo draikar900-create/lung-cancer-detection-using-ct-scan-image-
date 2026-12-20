@@ -38,6 +38,7 @@ from backend.security import (
     DUMMY_HASH,
     SESSION_COOKIE,
     LoginThrottle,
+    hash_password,
     hash_token,
     new_token,
     verify_password,
@@ -52,6 +53,7 @@ CSP = (
 )
 VALID_SEX = {"female", "male", "other", "not_recorded"}
 PATIENT_REF_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,31}$")
+USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -59,6 +61,12 @@ MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 class LoginRequest(BaseModel):
     username: str = Field(min_length=2, max_length=64)
     password: str = Field(min_length=1, max_length=256)
+
+
+class RegisterRequest(BaseModel):
+    display_name: str = Field(min_length=2, max_length=80)
+    username: str = Field(min_length=3, max_length=32)
+    password: str = Field(min_length=10, max_length=256)
 
 
 # --------------------------------------------------------------------------- helpers
@@ -281,6 +289,7 @@ def create_app(settings: Settings | None = None, predictor: Any | None = None) -
     app.state.db = db
     app.state.predictor = predictor or RealPredictor(settings)
     app.state.throttle = LoginThrottle(settings.login_max_attempts, settings.login_window_seconds)
+    app.state.signup_throttle = LoginThrottle(settings.signup_max_attempts, settings.signup_window_seconds)
 
     # ------------------------------------------------------------------ middleware
     @app.middleware("http")
@@ -340,6 +349,64 @@ def create_app(settings: Settings | None = None, predictor: Any | None = None) -
         return {"status": "ok", "service": "pulmoai-api", "version": __version__}
 
     # ------------------------------------------------------------------ authentication
+    def _issue_session(user: dict[str, Any], response: Response) -> str:
+        now = datetime.now(timezone.utc)
+        session_token = new_token()
+        csrf_token = new_token()
+        db.create_session(
+            hash_token(session_token),
+            user["id"],
+            csrf_token,
+            now.isoformat(timespec="seconds"),
+            (now + timedelta(hours=settings.session_hours)).isoformat(timespec="seconds"),
+        )
+        db.delete_expired_sessions(now.isoformat(timespec="seconds"))
+        response.set_cookie(
+            key=SESSION_COOKIE,
+            value=session_token,
+            max_age=settings.session_hours * 3600,
+            httponly=True,
+            secure=settings.secure_cookies,
+            samesite="strict",
+            path="/",
+        )
+        return csrf_token
+
+    @app.post("/api/auth/register", status_code=201)
+    def register(payload: RegisterRequest, request: Request, response: Response):
+        ip = _client_ip(request)
+        username = payload.username.strip().lower()
+        throttle: LoginThrottle = request.app.state.signup_throttle
+        if throttle.is_limited(ip):
+            db.add_audit(None, username[:64], "signup_failed", outcome="failure", detail="rate_limited", ip_address=ip)
+            raise HTTPException(429, "Too many sign-up attempts. Wait a few minutes and try again.")
+        throttle.record_failure(ip)
+
+        if not USERNAME_PATTERN.fullmatch(username):
+            raise HTTPException(
+                422,
+                "Username must be 3–32 characters using letters, numbers, dots, hyphens, or underscores. "
+                "It must start with a letter or number.",
+            )
+        display_name = _clean_text(payload.display_name, 80, "Display name")
+        if len(display_name) < 2:
+            raise HTTPException(422, "Display name must be at least 2 characters.")
+        if db.get_user_by_username(username):
+            raise HTTPException(409, "That username is already taken. Choose another one.")
+        user_id = db.create_user(username, hash_password(payload.password), display_name, "clinician")
+        if not user_id:
+            raise HTTPException(409, "That username is already taken. Choose another one.")
+        user = db.get_user_by_username(username)
+        if not user:
+            raise HTTPException(500, "The account could not be created. Try again.")
+
+        csrf_token = _issue_session(user, response)
+        db.add_audit(
+            user["id"], user["username"], "signup", entity_type="user", entity_id=user["id"],
+            detail="role=clinician", ip_address=ip,
+        )
+        return {"user": _public_user(user), "csrf_token": csrf_token}
+
     @app.post("/api/auth/login")
     def login(payload: LoginRequest, request: Request, response: Response):
         username = payload.username.strip().lower()
@@ -362,26 +429,7 @@ def create_app(settings: Settings | None = None, predictor: Any | None = None) -
             raise HTTPException(401, "Invalid username or password.")
 
         throttle.reset(throttle_key)
-        now = datetime.now(timezone.utc)
-        session_token = new_token()
-        csrf_token = new_token()
-        db.create_session(
-            hash_token(session_token),
-            user["id"],
-            csrf_token,
-            now.isoformat(timespec="seconds"),
-            (now + timedelta(hours=settings.session_hours)).isoformat(timespec="seconds"),
-        )
-        db.delete_expired_sessions(now.isoformat(timespec="seconds"))
-        response.set_cookie(
-            key=SESSION_COOKIE,
-            value=session_token,
-            max_age=settings.session_hours * 3600,
-            httponly=True,
-            secure=settings.secure_cookies,
-            samesite="strict",
-            path="/",
-        )
+        csrf_token = _issue_session(user, response)
         db.add_audit(user["id"], user["username"], "login_success", entity_type="session", ip_address=ip)
         return {"user": _public_user(user), "csrf_token": csrf_token}
 
