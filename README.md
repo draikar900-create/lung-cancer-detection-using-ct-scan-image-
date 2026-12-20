@@ -86,8 +86,19 @@ Repeat with `--backbone efficientnetb0` and `--backbone densenet121` to compare 
 pip install -r requirements.txt
 python -m pytest -q                            # data + API tests, no dataset or model needed
 python -m src.train --backbone resnet50 --seed 42
-streamlit run app/app.py                       # legacy demo at http://localhost:8501
+streamlit run streamlit_app.py                 # demo at http://localhost:8501
 ```
+
+### Option B2: public Streamlit demo (Streamlit Community Cloud)
+
+`streamlit_app.py` downloads the trained model (`models/resnet50_seed2024.keras`) from the GitHub release `model-v1` one time, then starts `app/app.py`. The model is not stored in Git because it is 213 MB.
+
+1. Sign in at <https://share.streamlit.io/> with GitHub. You need admin rights on the repository you deploy from (use your fork if needed).
+2. Click **Create app** > **Yup, I have an app**.
+3. Repository: your repository · Branch: `main` · Main file path: `streamlit_app.py`.
+4. In **Advanced settings**, choose Python 3.12 and click **Deploy**.
+
+The app gets a public address like `https://<name>.streamlit.app`. Anyone with the link can open it. Apps sleep after 12 hours without visitors; a visitor can wake the app with one click. Requirements in `requirements.txt` use `tensorflow-cpu==2.18.1` for this host.
 
 ### Option C: local web application (PulmoAI)
 
